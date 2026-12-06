@@ -6,16 +6,17 @@ Blackjack decision assistant implementing basic strategy. Minimal Go HTTP server
 
 ## Features
 
-- Matrix-based strategy lookup with advisor
+- Matrix-based strategy lookup
 - Embedded web trainer with round simulation
 - Supports hard, soft, doubles, and splits
 - Finite multi-deck shoe with card tracking and reshuffling
-- Winnings tracking with pot, bet, and round outcomes
+- Round outcome tracking across normal and split hands
+- Six decks, dealer stands on soft 17 (S17), double after split, no surrender, no insurance
 - TypeScript-based Svelte UI with component architecture
 
 ## Quick Start
 
-**Requirements:** Go 1.25.1+, Make, Node 18+
+**Requirements:** Go 1.27+, Make, Node 26+
 
 ```bash
 git clone https://github.com/bryan/blackjack-buddy.git
@@ -39,6 +40,6 @@ The binary hosts the HTTP API and embedded trainer UI.
 
 ## Structure
 
-- `api/` — HTTP server, handlers, helpers, embedded assets
+- `api/` — HTTP server, handlers, embedded assets
 - `internal/` — internal packages intended to be shared amongst layers
 - `web/` — TypeScript Svelte trainer UI with components

@@ -1,22 +1,20 @@
+// Package hand models blackjack hands.
 package hand
 
 import (
-	"fmt"
-	"strings"
+	"slices"
 
 	"github.com/bryan/blackjack-buddy/internal/card"
 )
 
 type Hand struct {
-	Cards []card.Card
+	Cards     []card.Card
+	FromSplit bool
 }
 
 func NewHand(cards []card.Card) *Hand {
-	c := make([]card.Card, len(cards))
-	copy(c, cards)
-
 	return &Hand{
-		Cards: c,
+		Cards: slices.Clone(cards),
 	}
 }
 
@@ -32,8 +30,9 @@ func (h *Hand) IsBust() bool {
 	return h.Value() > 21
 }
 
+// IsBlackjack reports a natural: two cards totaling 21, not from a split.
 func (h *Hand) IsBlackjack() bool {
-	return len(h.Cards) == 2 && h.Value() == 21
+	return !h.FromSplit && len(h.Cards) == 2 && h.Value() == 21
 }
 
 func (h *Hand) CanSplit() bool {
@@ -81,16 +80,4 @@ func (h *Hand) IsSoft() bool {
 	}
 
 	return aces > 0 && totalWithoutAces+11+(aces-1) <= 21
-}
-
-func (h *Hand) ToString() string {
-	if h.IsEmpty() {
-		return "[]"
-	}
-
-	var cards []string
-	for _, c := range h.Cards {
-		cards = append(cards, c.ToString())
-	}
-	return fmt.Sprintf("[%s]", strings.Join(cards, ", "))
 }

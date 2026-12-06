@@ -4,11 +4,9 @@ export interface GameResponse {
 
 export interface DealResponse {
   playerCards: string[];
-  dealerCard: string;
-}
-
-export interface MoveRequest {
-  move: string;
+  dealerCards: string[];
+  roundState: string;
+  outcomes: string[];
 }
 
 export interface MoveResponse {
@@ -32,10 +30,7 @@ export interface ErrorResponse {
 let gameId: string | null = null;
 
 export async function createGame(): Promise<string> {
-  const res = await fetch('/api/game', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' }
-  });
+  const res = await fetch('/api/game', { method: 'POST' });
   if (!res.ok) {
     const err: ErrorResponse = await res.json();
     throw new Error(err.error || 'Failed to create game');
@@ -49,10 +44,12 @@ export async function loadDeal(): Promise<DealResponse> {
   if (!gameId) {
     await createGame();
   }
-  const res = await fetch(`/api/game/${gameId}/deal`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' }
-  });
+  let res = await fetch(`/api/game/${gameId}/deal`, { method: 'POST' });
+  if (res.status === 404) {
+    // The server drops games idle for 24h; start a fresh one.
+    await createGame();
+    res = await fetch(`/api/game/${gameId}/deal`, { method: 'POST' });
+  }
   if (!res.ok) {
     const err: ErrorResponse = await res.json();
     throw new Error(err.error || 'Failed to load deal');
@@ -76,15 +73,30 @@ export async function makeMove(move: string): Promise<MoveResponse> {
   return res.json();
 }
 
+export async function abandonRound(): Promise<void> {
+  if (!gameId) return;
+  const res = await fetch(`/api/game/${gameId}/abandon`, { method: 'POST' });
+  // 404: the game expired. 409: the round already ended. Either way there is nothing to abandon.
+  if (!res.ok && res.status !== 404 && res.status !== 409) throw new Error('Failed to abandon round');
+}
+
+export interface StrategyChart {
+  dealerCards: string[];
+  sections: { title: string; rows: { label: string; decisions: string[] }[] }[];
+}
+
+export async function getStrategy(): Promise<StrategyChart> {
+  const res = await fetch('/api/strategy');
+  if (!res.ok) throw new Error('Failed to load strategy chart');
+  return res.json();
+}
+
 export async function getHint(): Promise<string> {
   if (!gameId) {
     return '';
   }
   try {
-    const res = await fetch(`/api/game/${gameId}/hint`, {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const res = await fetch(`/api/game/${gameId}/hint`);
     if (!res.ok) {
       return '';
     }
