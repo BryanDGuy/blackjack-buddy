@@ -30,10 +30,6 @@ func NewMove(sessions *store.SessionStore) http.HandlerFunc {
 				writeError(w, http.StatusConflict, "NO_ACTIVE_ROUND", "No active round")
 				return
 			}
-			if g.ActiveHand == nil {
-				writeError(w, http.StatusConflict, "NO_ACTIVE_ROUND", "No active hand")
-				return
-			}
 			var req moveRequest
 			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 				writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "Invalid request body")

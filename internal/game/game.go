@@ -72,6 +72,14 @@ func (g *Game) StartRound() {
 	g.ResolvedHands = nil
 	g.DealerHand = hand.NewHand([]card.Card{g.shoe.Draw(), g.shoe.Draw()})
 	g.Outcomes = nil
+
+	// A natural leaves nothing to decide and the dealer does not draw, so settle it now.
+	if g.ActiveHand.IsBlackjack() {
+		g.ResolvedHands = []*hand.Hand{g.ActiveHand}
+		g.ActiveHand = nil
+		g.setOutcomes()
+		g.RoundState = RoundStateComplete
+	}
 }
 
 func (g *Game) AbandonRound() {
@@ -167,21 +175,12 @@ func generateShuffledShoe() shoe.Shoe {
 }
 
 func (g *Game) completeDealerHand() {
-	if g.DealerHand == nil {
-		return
-	}
-
 	for g.DealerHand.Value() < 17 {
 		g.DealerHand.AddCard(g.shoe.Draw())
 	}
 }
 
 func (g *Game) setOutcomes() {
-	if g.DealerHand == nil {
-		g.Outcomes = []Outcome{}
-		return
-	}
-
 	resolvedHands := g.ResolvedHands
 	results := make([]Outcome, len(resolvedHands))
 

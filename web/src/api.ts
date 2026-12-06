@@ -4,7 +4,9 @@ export interface GameResponse {
 
 export interface DealResponse {
   playerCards: string[];
-  dealerCard: string;
+  dealerCards: string[];
+  roundState: string;
+  outcomes: string[];
 }
 
 export interface MoveResponse {
@@ -74,8 +76,8 @@ export async function makeMove(move: string): Promise<MoveResponse> {
 export async function abandonRound(): Promise<void> {
   if (!gameId) return;
   const res = await fetch(`/api/game/${gameId}/abandon`, { method: 'POST' });
-  // 404: the game already expired, so there is nothing left to abandon.
-  if (!res.ok && res.status !== 404) throw new Error('Failed to abandon round');
+  // 404: the game expired. 409: the round already ended. Either way there is nothing to abandon.
+  if (!res.ok && res.status !== 404 && res.status !== 409) throw new Error('Failed to abandon round');
 }
 
 export interface StrategyChart {

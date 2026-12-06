@@ -41,6 +41,34 @@ func TestNewGameStartsPlayableSixDeckRound(t *testing.T) {
 	}
 }
 
+func TestStartRoundSettlesNaturalBlackjack(t *testing.T) {
+	stacked := func(player, dealer [2]card.Rank) shoe.Shoe {
+		ranks := []card.Rank{player[0], player[1], dealer[0], dealer[1]}
+		for range reshuffleThreshold {
+			ranks = append(ranks, card.Two) // enough cards that StartRound does not reshuffle
+		}
+		return shoe.Shoe{Cards: cards(ranks...)}
+	}
+	for _, tt := range []struct {
+		name   string
+		dealer [2]card.Rank
+		want   Outcome
+	}{
+		{"pays blackjack", [2]card.Rank{card.Nine, card.Seven}, OutcomeBlackjack},
+		{"pushes against dealer blackjack", [2]card.Rank{card.Ace, card.Queen}, OutcomePush},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			g := NewGame()
+			g.shoe = stacked([2]card.Rank{card.Ace, card.King}, tt.dealer)
+			g.StartRound()
+			if g.RoundState != RoundStateComplete || g.ActiveHand != nil || len(g.ResolvedHands) != 1 ||
+				len(g.DealerHand.Cards) != 2 || !reflect.DeepEqual(g.Outcomes, []Outcome{tt.want}) {
+				t.Fatalf("game after natural = %#v", g)
+			}
+		})
+	}
+}
+
 func TestRoundStateAndMoves(t *testing.T) {
 	t.Run("abandon", func(t *testing.T) {
 		g := NewGame()
@@ -167,8 +195,6 @@ func TestDealerCompletion(t *testing.T) {
 		t.Fatalf("soft 17 dealer cards = %d, want 2", len(g.DealerHand.Cards))
 	}
 
-	g = NewGame()
-	g.completeDealerHand()
 }
 
 func TestOutcomes(t *testing.T) {
@@ -202,14 +228,7 @@ func TestOutcomes(t *testing.T) {
 		})
 	}
 
-	g := testGame(nil, nil)
-	g.ResolvedHands = []*hand.Hand{hand.NewHand(cards(card.Ten, card.Seven))}
-	g.setOutcomes()
-	if len(g.Outcomes) != 0 {
-		t.Fatalf("nil dealer outcomes = %v", g.Outcomes)
-	}
-
-	g = testGame(nil, []card.Rank{card.Ten, card.Eight})
+	g := testGame(nil, []card.Rank{card.Ten, card.Eight})
 	g.ResolvedHands = []*hand.Hand{hand.NewHand(cards(card.Ten, card.Seven)), hand.NewHand(cards(card.Ten, card.King))}
 	g.setOutcomes()
 	if !reflect.DeepEqual(g.Outcomes, []Outcome{OutcomeLose, OutcomeWin}) {

@@ -61,17 +61,18 @@
     try {
       const data = await loadDeal();
       playerCards = data.playerCards;
-      dealerCards = data.dealerCard ? [data.dealerCard] : [];
+      dealerCards = data.dealerCards;
       unresolvedHands = [];
       resolvedHands = [];
-      roundState = 'active';
+      roundState = data.roundState;
       hint = '';
       hintKey = '';
       hintGeneration += 1;
       resultText = 'Result: -';
       resultClass = 'result';
-      outcomeText = 'Outcome: -';
-      nextVisible = false;
+      // A natural blackjack is settled by the server at the deal: nothing to decide or score.
+      outcomeText = data.outcomes.length ? `Outcome: ${data.outcomes.join(' | ')}` : 'Outcome: -';
+      nextVisible = data.roundState === 'complete';
     } catch (err) {
       console.error('Failed to load deal:', err);
       alert(`Failed to load deal: ${err instanceof Error ? err.message : String(err)}`);
@@ -114,6 +115,9 @@
       nextVisible = result.roundState === 'complete' || !isCorrect;
     } catch (err) {
       console.error('Failed to make move:', err);
+      // e.g. the server restarted and forgot the game; Next abandons it and deals a fresh one.
+      nextVisible = true;
+      resultText = 'Move failed. Start next round.';
     } finally {
       busy = false;
     }

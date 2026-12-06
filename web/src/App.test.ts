@@ -53,7 +53,7 @@ afterEach(() => {
 
 test('disables decisions and keyboard shortcuts until the current hint resolves', async () => {
   const hint = deferred<string>();
-  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
+  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCards: ['10'], roundState: 'active', outcomes: [] });
   api.getHint.mockReturnValue(hint.promise);
   const { target } = render();
   await flush();
@@ -71,7 +71,7 @@ test('disables decisions and keyboard shortcuts until the current hint resolves'
 });
 
 test('uses native disclosures for the hint and strategy tables', async () => {
-  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
+  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCards: ['10'], roundState: 'active', outcomes: [] });
   api.getHint.mockResolvedValue('HIT');
   const { target } = render();
   await flush();
@@ -97,7 +97,7 @@ test('uses native disclosures for the hint and strategy tables', async () => {
 });
 
 test('enforces double and split conditions for buttons and keyboard shortcuts', async () => {
-  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
+  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCards: ['10'], roundState: 'active', outcomes: [] });
   api.getHint.mockResolvedValue('HIT');
   api.makeMove.mockResolvedValue({ roundState: 'active', activeHand: ['10', '6', '2'], unresolvedHands: [], resolvedHands: [], dealerCards: ['10'], outcomes: [] });
   const { target } = render();
@@ -121,7 +121,7 @@ test('enforces double and split conditions for buttons and keyboard shortcuts', 
 
 test('abandons an active round before dealing after a wrong answer', async () => {
   const abandon = deferred<void>();
-  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
+  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCards: ['10'], roundState: 'active', outcomes: [] });
   api.getHint.mockResolvedValue('HIT');
   api.makeMove.mockResolvedValue({ roundState: 'active', activeHand: ['10', '6'], unresolvedHands: [], resolvedHands: [], dealerCards: ['10'], outcomes: [] });
   api.abandonRound.mockReturnValue(abandon.promise);
@@ -141,7 +141,7 @@ test('abandons an active round before dealing after a wrong answer', async () =>
 });
 
 test('renders every resolved split hand', async () => {
-  api.loadDeal.mockResolvedValue({ playerCards: ['8', '8'], dealerCard: '6' });
+  api.loadDeal.mockResolvedValue({ playerCards: ['8', '8'], dealerCards: ['6'], roundState: 'active', outcomes: [] });
   api.getHint.mockResolvedValue('SPLIT');
   api.makeMove.mockResolvedValue({ roundState: 'complete', activeHand: [], unresolvedHands: [], resolvedHands: [['8', '10'], ['8', '9']], dealerCards: ['6', '10', '2'], outcomes: ['Push', 'Lose'] });
   const { target } = render();
@@ -158,7 +158,7 @@ test('does not reuse a stale hint after an equal-key hand', async () => {
   // requires its current hint to settle. This verifies the closest case: a settled
   // old hint must not enable an equal-key later hand while its fresh hint is pending.
   const freshHint = deferred<string>();
-  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
+  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCards: ['10'], roundState: 'active', outcomes: [] });
   api.getHint.mockResolvedValueOnce('HIT').mockReturnValueOnce(freshHint.promise);
   api.makeMove.mockResolvedValue({ roundState: 'active', activeHand: ['10', '6'], unresolvedHands: [], resolvedHands: [], dealerCards: ['10'], outcomes: [] });
   const { target } = render();
@@ -175,9 +175,9 @@ test('does not reuse a stale hint after an equal-key hand', async () => {
 
 test('retries dealing without abandoning again after a post-abandon deal failure', async () => {
   api.loadDeal
-    .mockResolvedValueOnce({ playerCards: ['10', '6'], dealerCard: '10' })
+    .mockResolvedValueOnce({ playerCards: ['10', '6'], dealerCards: ['10'], roundState: 'active', outcomes: [] })
     .mockRejectedValueOnce(new Error('deal failed'))
-    .mockResolvedValueOnce({ playerCards: ['9', '7'], dealerCard: '10' });
+    .mockResolvedValueOnce({ playerCards: ['9', '7'], dealerCards: ['10'], roundState: 'active', outcomes: [] });
   api.getHint.mockResolvedValue('HIT');
   api.makeMove.mockResolvedValue({ roundState: 'active', activeHand: ['10', '6'], unresolvedHands: [], resolvedHands: [], dealerCards: ['10'], outcomes: [] });
   api.abandonRound.mockResolvedValue(undefined);
@@ -197,7 +197,7 @@ test('retries dealing without abandoning again after a post-abandon deal failure
 });
 
 test('locks a round with no hint and exposes Next', async () => {
-  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
+  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCards: ['10'], roundState: 'active', outcomes: [] });
   api.getHint.mockResolvedValue('');
   const { target } = render();
   await flush();
@@ -206,4 +206,29 @@ test('locks a round with no hint and exposes Next', async () => {
   expect(hit.disabled).toBe(true);
   expect(target.textContent).toContain('Hint unavailable. Start next round.');
   expect(next).not.toBeNull();
+});
+
+test('settles a natural blackjack at the deal without scoring it', async () => {
+  api.loadDeal.mockResolvedValue({ playerCards: ['A', 'K'], dealerCards: ['9', '7'], roundState: 'complete', outcomes: ['Blackjack'] });
+  const { target } = render();
+  await flush();
+  expect(api.getHint).not.toHaveBeenCalled();
+  expect(target.textContent).toContain('Outcome: Blackjack');
+  expect(target.querySelector('.next-btn')).not.toBeNull();
+  expect(target.querySelector('.stats')?.textContent).toContain('0 TOTAL');
+});
+
+test('offers Next after a failed move so the round can be replaced', async () => {
+  api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCards: ['10'], roundState: 'active', outcomes: [] });
+  api.getHint.mockResolvedValue('HIT');
+  api.makeMove.mockRejectedValue(new Error('Game not found'));
+  const { target } = render();
+  await flush();
+  [...target.querySelectorAll('button')].find(button => button.textContent.startsWith('HIT'))!.click();
+  await flush();
+  expect(target.textContent).toContain('Move failed. Start next round.');
+  target.querySelector<HTMLButtonElement>('.next-btn')!.click();
+  await flush();
+  expect(api.abandonRound).toHaveBeenCalledTimes(1);
+  expect(api.loadDeal).toHaveBeenCalledTimes(2);
 });

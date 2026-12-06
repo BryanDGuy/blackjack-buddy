@@ -11,8 +11,10 @@ import (
 func NewDeal(sessions *store.SessionStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var response struct {
-			PlayerCards []string `json:"playerCards"`
-			DealerCard  string   `json:"dealerCard"`
+			PlayerCards []string       `json:"playerCards"`
+			DealerCards []string       `json:"dealerCards"`
+			RoundState  string         `json:"roundState"`
+			Outcomes    []game.Outcome `json:"outcomes"`
 		}
 		success := false
 		if !sessions.WithGame(r.PathValue("id"), func(g *game.Game) {
@@ -21,8 +23,14 @@ func NewDeal(sessions *store.SessionStore) http.HandlerFunc {
 				return
 			}
 			g.StartRound()
-			response.PlayerCards = cardsToStrings(g.ActiveHand.Cards)
-			response.DealerCard = g.DealerHand.Cards[0].ToString()
+			player, dealer := g.ActiveHand, g.DealerHand.Cards[:1]
+			if g.RoundState == game.RoundStateComplete { // a natural settled at once: show the hole card
+				player, dealer = g.ResolvedHands[0], g.DealerHand.Cards
+			}
+			response.PlayerCards = cardsToStrings(player.Cards)
+			response.DealerCards = cardsToStrings(dealer)
+			response.RoundState = string(g.RoundState)
+			response.Outcomes = append([]game.Outcome{}, g.Outcomes...)
 			success = true
 		}) {
 			writeError(w, http.StatusNotFound, "GAME_NOT_FOUND", "Game not found")

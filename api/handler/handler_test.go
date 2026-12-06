@@ -22,19 +22,25 @@ func TestDealHidesDealerHoleCard(t *testing.T) {
 	res := httptest.NewRecorder()
 	NewDeal(store)(res, req)
 	var body struct {
-		DealerCard string `json:"dealerCard"`
+		PlayerCards []string       `json:"playerCards"`
+		DealerCards []string       `json:"dealerCards"`
+		RoundState  string         `json:"roundState"`
+		Outcomes    []game.Outcome `json:"outcomes"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 		t.Fatal(err)
 	}
-	if body.DealerCard == "" {
-		t.Fatal("dealer upcard missing")
+	if len(body.PlayerCards) != 2 || body.Outcomes == nil {
+		t.Fatalf("deal = %+v", body)
 	}
-	store.WithGame(g.ID, func(g *game.Game) {
-		if len(g.DealerHand.Cards) != 2 {
-			t.Fatalf("dealer cards = %d", len(g.DealerHand.Cards))
-		}
-	})
+	// A natural blackjack settles at once and shows the hole card; otherwise only the upcard is sent.
+	want := 1
+	if body.RoundState == string(game.RoundStateComplete) {
+		want = 2
+	}
+	if len(body.DealerCards) != want {
+		t.Fatalf("round %s sent %d dealer cards, want %d", body.RoundState, len(body.DealerCards), want)
+	}
 }
 
 func TestMoveHidesDealerHoleCardWhileRoundActive(t *testing.T) {
