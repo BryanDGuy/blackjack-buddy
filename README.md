@@ -16,7 +16,7 @@ Blackjack decision assistant implementing basic strategy. Minimal Go HTTP server
 
 ## Quick Start
 
-**Requirements:** Go 1.25.1+, Make, Node 18+
+**Requirements:** Go 1.27+, Make, Node 26+
 
 ```bash
 git clone https://github.com/bryan/blackjack-buddy.git

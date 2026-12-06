@@ -29,6 +29,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/game/{id}/move", handler.NewMove(s.sessionStore))
 	mux.HandleFunc("GET /api/game/{id}/hint", handler.NewHint(s.sessionStore))
 	mux.HandleFunc("POST /api/game/{id}/abandon", handler.NewAbandon(s.sessionStore))
+	mux.HandleFunc("GET /api/strategy", handler.Strategy)
 
 	fileServer := http.FileServer(http.FS(s.ui))
 	mux.Handle("/assets/", fileServer)

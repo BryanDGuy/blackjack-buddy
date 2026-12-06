@@ -37,6 +37,9 @@ func MakeDecision(playerHand, dealerHand *hand.Hand) (Decision, error) {
 
 	if decision == DoubleDown && len(playerHand.Cards) > 2 {
 		decision = Hit
+		if playerHand.GetType() == hand.SoftA7 {
+			decision = Stand
+		}
 	}
 
 	return decision, nil

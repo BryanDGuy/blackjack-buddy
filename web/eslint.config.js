@@ -4,6 +4,30 @@ import tsparser from '@typescript-eslint/parser';
 import sveltePlugin from 'eslint-plugin-svelte';
 import svelteParser from 'svelte-eslint-parser';
 
+const globals = {
+  console: 'readonly',
+  alert: 'readonly',
+  window: 'readonly',
+  document: 'readonly',
+  fetch: 'readonly',
+  HTMLElement: 'readonly',
+  KeyboardEvent: 'readonly',
+  Event: 'readonly'
+};
+
+const sharedRules = {
+  ...tseslint.configs.recommended.rules,
+  '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+  '@typescript-eslint/no-explicit-any': 'error',
+  'no-constant-condition': 'error',
+  'no-constant-binary-expression': 'error',
+  'no-empty': 'error',
+  'no-implicit-coercion': 'error',
+  'no-unused-expressions': 'error',
+  'no-useless-return': 'error',
+  'prefer-const': 'error'
+};
+
 export default [
   js.configs.recommended,
   {
@@ -15,34 +39,17 @@ export default [
         sourceType: 'module',
         project: './tsconfig.json'
       },
-      globals: {
-        console: 'readonly',
-        window: 'readonly',
-        document: 'readonly',
-        fetch: 'readonly',
-        HTMLElement: 'readonly',
-        KeyboardEvent: 'readonly',
-        Event: 'readonly'
-      }
+      globals
     },
     plugins: {
       '@typescript-eslint': tseslint
     },
     rules: {
-      ...tseslint.configs.recommended.rules,
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': 'error',
+      ...sharedRules,
       '@typescript-eslint/no-unnecessary-condition': 'error',
       '@typescript-eslint/no-unnecessary-type-assertion': 'error',
       '@typescript-eslint/prefer-nullish-coalescing': 'error',
-      '@typescript-eslint/prefer-optional-chain': 'error',
-      'no-constant-condition': 'error',
-      'no-constant-binary-expression': 'error',
-      'no-empty': 'error',
-      'no-implicit-coercion': 'error',
-      'no-unused-expressions': 'error',
-      'no-useless-return': 'error',
-      'prefer-const': 'error'
+      '@typescript-eslint/prefer-optional-chain': 'error'
     }
   },
   {
@@ -54,16 +61,7 @@ export default [
         ecmaVersion: 2022,
         sourceType: 'module'
       },
-      globals: {
-        console: 'readonly',
-        alert: 'readonly',
-        window: 'readonly',
-        document: 'readonly',
-        fetch: 'readonly',
-        HTMLElement: 'readonly',
-        KeyboardEvent: 'readonly',
-        Event: 'readonly'
-      }
+      globals
     },
     plugins: {
       svelte: sveltePlugin,
@@ -71,16 +69,7 @@ export default [
     },
     rules: {
       ...sveltePlugin.configs.recommended.rules,
-      ...tseslint.configs.recommended.rules,
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': 'error',
-      'no-constant-condition': 'error',
-      'no-constant-binary-expression': 'error',
-      'no-empty': 'error',
-      'no-implicit-coercion': 'error',
-      'no-unused-expressions': 'error',
-      'no-useless-return': 'error',
-      'prefer-const': 'error',
+      ...sharedRules,
       'svelte/no-at-html-tags': 'error',
       'svelte/valid-compile': 'error'
     }

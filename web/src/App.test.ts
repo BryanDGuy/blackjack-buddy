@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { tick } from 'svelte';
+import { mount, tick, unmount } from 'svelte';
 import App from './App.svelte';
 
 const api = vi.hoisted(() => ({
   loadDeal: vi.fn(),
   makeMove: vi.fn(),
   getHint: vi.fn(),
-  abandonRound: vi.fn()
+  abandonRound: vi.fn(),
+  getStrategy: vi.fn()
 }));
 vi.mock('./api', () => api);
 
@@ -23,22 +24,28 @@ const deferred = <T>() => {
   return { promise, resolve };
 };
 
-let apps: App[] = [];
+let apps: ReturnType<typeof mount>[] = [];
 
-const mount = () => {
+const render = () => {
   const target = document.createElement('div');
-  const app = new App({ target });
-  apps.push(app);
-  return { app, target };
+  apps.push(mount(App, { target }));
+  return { target };
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  api.getStrategy.mockResolvedValue({
+    dealerCards: ['A', '10', '9', '8', '7', '6', '5', '4', '3', '2'],
+    sections: ['Hard Hands', 'Soft Hands', 'Pairs'].map(title => ({
+      title,
+      rows: [{ label: '17+', decisions: Array<string>(10).fill('HIT') }]
+    }))
+  });
   document.body.innerHTML = '';
 });
 
 afterEach(() => {
-  apps.forEach(app => app.$destroy());
+  apps.forEach(app => unmount(app));
   apps = [];
   vi.restoreAllMocks();
   document.body.innerHTML = '';
@@ -48,7 +55,7 @@ test('disables decisions and keyboard shortcuts until the current hint resolves'
   const hint = deferred<string>();
   api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
   api.getHint.mockReturnValue(hint.promise);
-  const { target } = mount();
+  const { target } = render();
   await flush();
   const hit = [...target.querySelectorAll('button')].find(button => button.textContent.startsWith('HIT'))!;
   expect(target.querySelector('.next-btn')).toBeNull();
@@ -66,7 +73,7 @@ test('disables decisions and keyboard shortcuts until the current hint resolves'
 test('uses native disclosures for the hint and strategy tables', async () => {
   api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
   api.getHint.mockResolvedValue('HIT');
-  const { target } = mount();
+  const { target } = render();
   await flush();
 
   const hint = target.querySelector<HTMLDetailsElement>('details.hint-wrap')!;
@@ -78,6 +85,7 @@ test('uses native disclosures for the hint and strategy tables', async () => {
   expect(hint.querySelector('.hint-panel')?.textContent).toContain('HIT');
   expect(strategy.querySelector('summary')?.textContent).toBe('i');
   expect(strategy.querySelectorAll('table')).toHaveLength(3);
+  expect([...strategy.querySelector('table')!.querySelectorAll('tbody tr:first-child td')].map(td => td.textContent)).toEqual(['17+', ...Array<string>(10).fill('H')]);
   expect(hint.open).toBe(false);
   hint.querySelector('summary')!.click();
   expect(hint.open).toBe(true);
@@ -92,7 +100,7 @@ test('enforces double and split conditions for buttons and keyboard shortcuts', 
   api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
   api.getHint.mockResolvedValue('HIT');
   api.makeMove.mockResolvedValue({ roundState: 'active', activeHand: ['10', '6', '2'], unresolvedHands: [], resolvedHands: [], dealerCards: ['10'], outcomes: [] });
-  const { target } = mount();
+  const { target } = render();
   await flush();
   const buttons = [...target.querySelectorAll('button')];
   const hit = buttons.find(button => button.textContent.startsWith('HIT'))!;
@@ -117,7 +125,7 @@ test('abandons an active round before dealing after a wrong answer', async () =>
   api.getHint.mockResolvedValue('HIT');
   api.makeMove.mockResolvedValue({ roundState: 'active', activeHand: ['10', '6'], unresolvedHands: [], resolvedHands: [], dealerCards: ['10'], outcomes: [] });
   api.abandonRound.mockReturnValue(abandon.promise);
-  const { target } = mount();
+  const { target } = render();
   await flush();
   const stand = [...target.querySelectorAll('button')].find(button => button.textContent.startsWith('STAND'))!;
   stand.click();
@@ -136,7 +144,7 @@ test('renders every resolved split hand', async () => {
   api.loadDeal.mockResolvedValue({ playerCards: ['8', '8'], dealerCard: '6' });
   api.getHint.mockResolvedValue('SPLIT');
   api.makeMove.mockResolvedValue({ roundState: 'complete', activeHand: [], unresolvedHands: [], resolvedHands: [['8', '10'], ['8', '9']], dealerCards: ['6', '10', '2'], outcomes: ['Push', 'Lose'] });
-  const { target } = mount();
+  const { target } = render();
   await flush();
   const split = [...target.querySelectorAll('button')].find(button => button.textContent.startsWith('SPLIT'))!;
   expect(split.disabled).toBe(false);
@@ -153,7 +161,7 @@ test('does not reuse a stale hint after an equal-key hand', async () => {
   api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
   api.getHint.mockResolvedValueOnce('HIT').mockReturnValueOnce(freshHint.promise);
   api.makeMove.mockResolvedValue({ roundState: 'active', activeHand: ['10', '6'], unresolvedHands: [], resolvedHands: [], dealerCards: ['10'], outcomes: [] });
-  const { target } = mount();
+  const { target } = render();
   await flush();
   const hit = [...target.querySelectorAll('button')].find(button => button.textContent.startsWith('HIT'))!;
   hit.click();
@@ -175,7 +183,7 @@ test('retries dealing without abandoning again after a post-abandon deal failure
   api.abandonRound.mockResolvedValue(undefined);
   vi.spyOn(window, 'alert').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const { target } = mount();
+  const { target } = render();
   await flush();
   [...target.querySelectorAll('button')].find(button => button.textContent.startsWith('STAND'))!.click();
   await flush();
@@ -191,7 +199,7 @@ test('retries dealing without abandoning again after a post-abandon deal failure
 test('locks a round with no hint and exposes Next', async () => {
   api.loadDeal.mockResolvedValue({ playerCards: ['10', '6'], dealerCard: '10' });
   api.getHint.mockResolvedValue('');
-  const { target } = mount();
+  const { target } = render();
   await flush();
   const hit = [...target.querySelectorAll('button')].find(button => button.textContent.startsWith('HIT'))!;
   const next = target.querySelector<HTMLButtonElement>('.next-btn');

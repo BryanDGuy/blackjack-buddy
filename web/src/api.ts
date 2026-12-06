@@ -42,7 +42,12 @@ export async function loadDeal(): Promise<DealResponse> {
   if (!gameId) {
     await createGame();
   }
-  const res = await fetch(`/api/game/${gameId}/deal`, { method: 'POST' });
+  let res = await fetch(`/api/game/${gameId}/deal`, { method: 'POST' });
+  if (res.status === 404) {
+    // The server drops games idle for 24h; start a fresh one.
+    await createGame();
+    res = await fetch(`/api/game/${gameId}/deal`, { method: 'POST' });
+  }
   if (!res.ok) {
     const err: ErrorResponse = await res.json();
     throw new Error(err.error || 'Failed to load deal');
@@ -69,7 +74,19 @@ export async function makeMove(move: string): Promise<MoveResponse> {
 export async function abandonRound(): Promise<void> {
   if (!gameId) return;
   const res = await fetch(`/api/game/${gameId}/abandon`, { method: 'POST' });
-  if (!res.ok) throw new Error('Failed to abandon round');
+  // 404: the game already expired, so there is nothing left to abandon.
+  if (!res.ok && res.status !== 404) throw new Error('Failed to abandon round');
+}
+
+export interface StrategyChart {
+  dealerCards: string[];
+  sections: { title: string; rows: { label: string; decisions: string[] }[] }[];
+}
+
+export async function getStrategy(): Promise<StrategyChart> {
+  const res = await fetch('/api/strategy');
+  if (!res.ok) throw new Error('Failed to load strategy chart');
+  return res.json();
 }
 
 export async function getHint(): Promise<string> {

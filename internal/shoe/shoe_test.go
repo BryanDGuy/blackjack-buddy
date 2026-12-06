@@ -99,7 +99,7 @@ func TestShoe_Draw_Multiple(t *testing.T) {
 	initialTotal := len(s.Cards)
 
 	cardsDrawn := 10
-	for i := 0; i < cardsDrawn; i++ {
+	for range cardsDrawn {
 		s.Draw()
 	}
 

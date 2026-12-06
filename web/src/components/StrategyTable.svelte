@@ -1,35 +1,46 @@
 <script lang="ts">
-  import { TABLE_HEADERS, HARD_MATRIX, SOFT_MATRIX, PAIR_MATRIX } from '../constants';
+  import { onMount } from 'svelte';
+  import { getStrategy, type StrategyChart } from '../api';
 
-  const sections = [
-    { title: 'Hard Hands', rows: HARD_MATRIX },
-    { title: 'Soft Hands', rows: SOFT_MATRIX },
-    { title: 'Pairs', rows: PAIR_MATRIX }
-  ];
+  const abbreviations: Record<string, string> = { STAND: 'S', HIT: 'H', 'DOUBLE DOWN': 'D', SPLIT: 'SP' };
   const decisionClasses: Record<string, string> = {
     S: 'cell-stand', H: 'cell-hit', D: 'cell-double', SP: 'cell-split'
   };
+
+  let chart: StrategyChart = { dealerCards: [], sections: [] };
+  onMount(async () => {
+    try {
+      chart = await getStrategy();
+    } catch (err) {
+      console.error('Failed to load strategy chart:', err);
+    }
+  });
 </script>
 
 <details class="info-wrap">
   <summary aria-label="Show strategy tables">i</summary>
   <div class="info-panel">
-    {#each sections as section}
+    {#each chart.sections as section}
       <div class="section">{section.title}</div>
       <table>
-        <tr>
-          {#each TABLE_HEADERS as header}
-            <th>{header}</th>
-          {/each}
-        </tr>
-        {#each section.rows as row}
+        <thead>
           <tr>
-            <td>{row[0]}</td>
-            {#each row.slice(1) as decision}
-              <td class={decisionClasses[decision] ?? ''}>{decision}</td>
+            <th></th>
+            {#each chart.dealerCards as dealerCard}
+              <th>{dealerCard}</th>
             {/each}
           </tr>
-        {/each}
+        </thead>
+        <tbody>
+          {#each section.rows as row}
+            <tr>
+              <td>{row.label}</td>
+              {#each row.decisions.map(decision => abbreviations[decision] ?? decision) as decision}
+                <td class={decisionClasses[decision] ?? ''}>{decision}</td>
+              {/each}
+            </tr>
+          {/each}
+        </tbody>
       </table>
     {/each}
   </div>

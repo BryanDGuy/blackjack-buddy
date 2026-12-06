@@ -1,5 +1,5 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import type { UserConfig } from 'vite';
+import { defaultClientConditions, type UserConfig } from 'vite';
 import type { TestUserConfig } from 'vitest/config';
 
 type Config = UserConfig & { test: TestUserConfig };
@@ -11,7 +11,7 @@ export default {
     emptyOutDir: true
   },
   resolve: {
-    conditions: ['browser']
+    conditions: [...defaultClientConditions] // includes 'browser', which the tests need
   },
   test: {
     environment: 'jsdom',
