@@ -30,8 +30,9 @@ func (h *Hand) IsBust() bool {
 	return h.Value() > 21
 }
 
+// IsBlackjack reports a natural: two cards totaling 21, not from a split.
 func (h *Hand) IsBlackjack() bool {
-	return len(h.Cards) == 2 && h.Value() == 21
+	return !h.FromSplit && len(h.Cards) == 2 && h.Value() == 21
 }
 
 func (h *Hand) CanSplit() bool {

@@ -188,7 +188,7 @@ func (g *Game) setOutcomes() {
 		switch {
 		case playerHand.IsBust():
 			results[i] = OutcomeBust
-		case !playerHand.FromSplit && len(playerHand.Cards) == 2 && playerHand.Value() == 21:
+		case playerHand.IsBlackjack():
 			if g.DealerHand.IsBlackjack() {
 				results[i] = OutcomePush
 			} else {

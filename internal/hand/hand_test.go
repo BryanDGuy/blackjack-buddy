@@ -72,6 +72,12 @@ func TestHand_IsBlackjack(t *testing.T) {
 			}
 		})
 	}
+
+	split := NewHand([]card.Card{card.NewCard(card.Ace), card.NewCard(card.King)})
+	split.FromSplit = true
+	if split.IsBlackjack() {
+		t.Error("split ace+king counted as blackjack, want plain 21")
+	}
 }
 
 func TestHand_CanSplit(t *testing.T) {
