@@ -96,6 +96,7 @@
       playerCards = result.activeHand;
       unresolvedHands = result.unresolvedHands;
       resolvedHands = result.resolvedHands || [];
+      hint = ''; // remounts the hint <details> closed so the next answer stays hidden
       hintGeneration += 1;
 
       if (result.dealerCards.length > 0) {

@@ -81,6 +81,11 @@ test('uses native disclosures for the hint and strategy tables', async () => {
   expect(hint.open).toBe(false);
   hint.querySelector('summary')!.click();
   expect(hint.open).toBe(true);
+
+  api.makeMove.mockResolvedValue({ roundState: 'active', activeHand: ['10', '2', '2'], unresolvedHands: [], resolvedHands: [], dealerCards: ['10'], outcomes: [] });
+  [...target.querySelectorAll('button')].find(button => button.textContent.startsWith('HIT'))!.click();
+  await flush();
+  expect(target.querySelector<HTMLDetailsElement>('details.hint-wrap')?.open).toBe(false);
 });
 
 test('enforces double and split conditions for buttons and keyboard shortcuts', async () => {
